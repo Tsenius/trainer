@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тренажёр: Утро школьника</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .container {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 1100px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .header {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 25px;
+    text-align: center;
+  }
+  .header h1 { font-size: 28px; margin-bottom: 8px; }
+  .header p { opacity: 0.9; font-size: 15px; }
+  .content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 500px;
+  }
+  .question-panel {
+    padding: 35px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #fafbff;
+  }
+  .progress {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    margin-bottom: 25px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #f5576c);
+    transition: width 0.4s ease;
+  }
+  .question-emoji { font-size: 60px; text-align: center; margin-bottom: 15px; }
+  .question-text {
+    font-size: 22px;
+    font-weight: 600;
+    color: #333;
+    text-align: center;
+    margin-bottom: 30px;
+    line-height: 1.4;
+  }
+  .options { display: flex; flex-direction: column; gap: 15px; }
+  .option-btn {
+    padding: 18px 25px;
+    border: 3px solid #e0e0e0;
+    border-radius: 15px;
+    background: white;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    transition: all 0.3s;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option-btn:hover {
+    border-color: #667eea;
+    transform: translateX(5px);
+    background: #f0f4ff;
+  }
+  .option-icon { font-size: 24px; }
+
+  .flowchart {
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    padding: 30px;
+    color: white;
+    overflow-y: auto;
+  }
+  .flowchart h3 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 18px;
+    opacity: 0.95;
+  }
+  .node {
+    background: rgba(255,255,255,0.1);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin: 8px 0;
+    font-size: 14px;
+    transition: all 0.4s;
+  }
+  .node.active {
+    background: rgba(245, 87, 108, 0.3);
+    border-color: #f5576c;
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(245, 87, 108, 0.5);
+  }
+  .node.completed {
+    background: rgba(76, 175, 80, 0.3);
+    border-color: #4caf50;
+  }
+  .node.skipped {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+  .branch {
+    margin-left: 20px;
+    padding-left: 15px;
+    border-left: 2px dashed rgba(255,255,255,0.3);
+  }
+
+  .start-screen, .end-screen {
+    padding: 50px;
+    text-align: center;
+  }
+  .start-screen h1 {
+    font-size: 42px;
+    margin-bottom: 15px;
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .start-screen p {
+    color: #666;
+    font-size: 17px;
+    margin-bottom: 30px;
+    line-height: 1.6;
+  }
+  .start-btn, .restart-btn, .next-btn {
+    padding: 18px 50px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+  .start-btn:hover, .restart-btn:hover, .next-btn:hover { transform: scale(1.05); }
+
+  .end-path {
+    background: #f5f7ff;
+    border-radius: 15px;
+    padding: 25px;
+    margin: 25px 0;
+    text-align: left;
+  }
+  .end-path-item {
+    padding: 10px 15px;
+    margin: 8px 0;
+    background: white;
+    border-left: 4px solid #667eea;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  /* Блок вопросов-открытий */
+  .discovery {
+    background: #fffbea;
+    border-radius: 15px;
+    padding: 30px;
+    margin: 25px 0;
+    border: 2px solid #ffe58f;
+  }
+  .discovery h3 {
+    color: #d48806;
+    font-size: 22px;
+    margin-bottom: 20px;
+  }
+  .discovery-question {
+    font-size: 18px;
+    color: #333;
+    margin-bottom: 20px;
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  .discovery-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .discovery-option {
+    padding: 14px 20px;
+    background: white;
+    border: 2px solid #ffe58f;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: all 0.3s;
+    text-align: left;
+  }
+  .discovery-option:hover {
+    border-color: #faad14;
+    background: #fff7d6;
+    transform: translateX(5px);
+  }
+  .discovery-option.correct {
+    background: #f6ffed;
+    border-color: #52c41a;
+    color: #389e0d;
+    font-weight: 600;
+  }
+  .discovery-option.wrong {
+    background: #fff1f0;
+    border-color: #ff7875;
+    opacity: 0.6;
+  }
+  .feedback {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.show { display: block; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from {opacity: 0; transform: translateY(10px);} to {opacity: 1;} }
+  .feedback.success {
+    background: #f6ffed;
+    border-left: 4px solid #52c41a;
+    color: #389e0d;
+  }
+  .feedback.hint {
+    background: #e6f7ff;
+    border-left: 4px solid #1890ff;
+    color: #096dd9;
+  }
+
+  .final-reveal {
+    background: linear-gradient(135deg, #f093fb20, #f5576c20);
+    border-radius: 15px;
+    padding: 30px;
+    margin-top: 25px;
+    display: none;
+  }
+  .final-reveal.show { display: block; animation: fadeIn 0.5s; }
+  .final-reveal h2 {
+    font-size: 28px;
+    color: #f5576c;
+    margin-bottom: 15px;
+  }
+  .final-reveal p {
+    font-size: 16px;
+    color: #555;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+  .final-reveal .term {
+    display: inline-block;
+    background: #333;
+    color: #4caf50;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 17px;
+  }
+  .examples {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 15px;
+    text-align: left;
+  }
+  .examples h4 { color: #667eea; margin-bottom: 10px; }
+  .examples ul { list-style: none; padding: 0; }
+  .examples li {
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 15px;
+    color: #555;
+  }
+  .examples li:last-child { border: none; }
+
+  .hidden { display: none; }
+
+  @media (max-width: 768px) {
+    .content { grid-template-columns: 1fr; }
+    .start-screen h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- СТАРТОВЫЙ ЭКРАН -->
+  <div id="startScreen" class="start-screen">
+    <div style="font-size: 80px; margin-bottom: 20px;">🌅</div>
+    <h1>Утро школьника</h1>
+    <p>Проиграйте обычное утро — от звонка будильника до двери класса.<br>
+    Делайте выбор на каждом шаге и наблюдайте, как разворачивается история.</p>
+    <button class="start-btn" onclick="startGame()">Начать утро ☀️</button>
+  </div>
+
+  <!-- ОСНОВНОЙ ЭКРАН -->
+  <div id="gameScreen" class="hidden">
+    <div class="header">
+      <h1>🌅 Утро школьника</h1>
+      <p>Делайте выбор и смотрите, как меняется ваш путь</p>
+    </div>
+    <div class="content">
+      <div class="question-panel">
+        <div class="progress" id="progressText">ШАГ 1 ИЗ 5</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 20%;"></div></div>
+        <div class="question-emoji" id="questionEmoji">⏰</div>
+        <div class="question-text" id="questionText">Вопрос...</div>
+        <div class="options" id="optionsContainer"></div>
+      </div>
+      <div class="flowchart">
+        <h3>📊 Ваш путь</h3>
+        <div id="flowchartContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ФИНАЛЬНЫЙ ЭКРАН -->
+  <div id="endScreen" class="end-screen hidden">
+    <div style="font-size: 80px;">🎓</div>
+    <h1 style="font-size: 36px; margin: 15px 0;">Утро завершено!</h1>
+    <p>Вот какой путь у вас получился:</p>
+    <div class="end-path" id="endPath"></div>
+
+    <!-- Вопрос 1 -->
+    <div class="discovery" id="discovery1">
+      <h3>🤔 Вопрос 1</h3>
+      <div class="discovery-question">
+        Посмотрите на все 5 шагов вашего утра. Что было <b>общего</b> в каждом из них?
+      </div>
+      <div class="discovery-options">
+        <div class="discovery-option" onclick="answerDiscovery(1, 'a')">
+          🎯 Каждый раз я делал одно и то же действие
+        </div>
+        <div class="discovery-option" onclick="answerDiscovery(1, 'b')">
+          🔀 Передо мной всегда был <b>выбор из двух вариантов</b>, и от него зависело, что будет дальше
+        </div>
+        <div class="discovery-option" onclick="answerDiscovery(1, 'c')">
+          🎲 Всё определял случай
+        </div>
+      </div>
+      <div class="feedback" id="feedback1"></div>
+    </div>
+
+    <!-- Вопрос 2 -->
+    <div class="discovery hidden" id="discovery2">
+      <h3>🤔 Вопрос 2</h3>
+      <div class="discovery-question">
+        На что из реальной жизни или сказок больше всего похож такой способ двигаться вперёд?
+      </div>
+      <div class="discovery-options">
+        <div class="discovery-option" onclick="answerDiscovery(2, 'a')">
+          🛣️ На <b>развилку дорог</b>: «налево пойдёшь… направо пойдёшь…»
+        </div>
+        <div class="discovery-option" onclick="answerDiscovery(2, 'b')">
+          🎢 На американские горки — по определённому маршруту
+        </div>
+        <div class="discovery-option" onclick="answerDiscovery(2, 'c')">
+          ⏱️ На прямой путь без поворотов
+        </div>
+      </div>
+      <div class="feedback" id="feedback2"></div>
+    </div>
+
+    <!-- Вопрос 3 -->
+    <div class="discovery hidden" id="discovery3">
+      <h3>🤔 Вопрос 3</h3>
+      <div class="discovery-question">
+        А как бы вы назвали такой способ рассуждений или действий, когда <b>от условия зависит, какая дорога пойдёт дальше</b>?
+      </div>
+      <div class="discovery-options">
+        <div class="discovery-option" onclick="answerDiscovery(3, 'a')">
+          ⭕ Круговой
+        </div>
+        <div class="discovery-option" onclick="answerDiscovery(3, 'b')">
+          🌿 <b>Ветвление</b> — как ветки у дерева расходятся в разные стороны
+        </div>
+        <div class="discovery-option" onclick="answerDiscovery(3, 'c')">
+          📏 Линейный
+        </div>
+      </div>
+      <div class="feedback" id="feedback3"></div>
+    </div>
+
+    <!-- Раскрытие темы -->
+    <div class="final-reveal" id="finalReveal">
+      <h2>🎉 Вы сами открыли тему урока!</h2>
+      <p>То, что вы только что прошли, в информатике и в жизни называется одним словом:</p>
+      <p style="text-align:center; font-size: 20px; margin: 20px 0;">
+        <span class="term">ВЕТВЛЕНИЕ</span>
+      </p>
+      <p>Это когда <b>от какого-то условия</b> зависит, по какому пути пойдёт развитие событий. И так устроено очень многое вокруг нас!</p>
+
+      <div class="examples">
+        <h4>💡 Где ещё встречается ветвление?</h4>
+        <ul>
+          <li>🌦️ <b>Если</b> на улице дождь — <b>то</b> берём зонт, <b>иначе</b> идём без него</li>
+          <li>🚦 <b>Если</b> горит зелёный — <b>то</b> переходим, <b>иначе</b> ждём</li>
+          <li>📱 <b>Если</b> пришёл сообщение — <b>то</b> читаю, <b>иначе</b> работаю дальше</li>
+          <li>🎮 <b>Если</b> герой собрал монету — <b>то</b> +10 очков, <b>иначе</b> ничего</li>
+          <li>👑 В сказках: «<b>Если</b> направо пойдёшь — коня потеряешь…»</li>
+        </ul>
+      </div>
+
+      <p style="margin-top: 20px; color: #999; font-size: 14px;">
+        👨‍🏫 <i>Учитель может записать на доске: ЕСЛИ → ТО → ИНАЧЕ</i>
+      </p>
+    </div>
+
+    <button class="restart-btn hidden" id="restartBtn" onclick="restart()" style="margin-top: 25px;">🔄 Пройти ещё раз</button>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    emoji: "⏰",
+    text: "Прозвенел будильник. Как вы просыпаетесь?",
+    condition: "будильник",
+    options: [
+      { icon: "💪", text: "Встал сразу — бодрячком!", result: "Встал по будильнику" },
+      { icon: "😴", text: "Нажал «Отложить» ещё на 5 минут", result: "Поспал ещё 5 минут" }
+    ]
+  },
+  {
+    emoji: "🪟",
+    text: "Выглянули в окно. Какая погода?",
+    condition: "погода",
+    options: [
+      { icon: "☀️", text: "Солнце — надеваю кроссовки и лёгкую куртку", result: "Оделся по-летнему" },
+      { icon: "🌧️", text: "Дождь — беру зонт и резиновые сапоги", result: "Взял зонт и сапоги" }
+    ]
+  },
+  {
+    emoji: "🍳",
+    text: "Мама спрашивает: «Что будешь на завтрак?»",
+    condition: "завтрак",
+    options: [
+      { icon: "🥣", text: "Каша — сытно и полезно", result: "Съел кашу" },
+      { icon: "🥪", text: "Бутерброд с чаем — быстро", result: "Съел бутерброд" }
+    ]
+  },
+  {
+    emoji: "🎒",
+    text: "Собрали ли вы портфель вчера вечером?",
+    condition: "портфель",
+    options: [
+      { icon: "✅", text: "Да, всё готово — быстро выхожу", result: "Вышел вовремя" },
+      { icon: "❌", text: "Нет, срочно собираю учебники", result: "Задержался на 5 минут" }
+    ]
+  },
+  {
+    emoji: "👫",
+    text: "На пути в школу встретился друг...",
+    condition: "друг",
+    options: [
+      { icon: "👋", text: "Друг машет — идём вместе, болтаем", result: "Пошёл с другом" },
+      { icon: "🎧", text: "Один, в наушниках — слушаю музыку", result: "Пошёл один" }
+    ]
+  }
+];
+
+const discoveryAnswers = {
+  1: {
+    correct: 'b',
+    success: '✅ Точно! На каждом шаге перед вами стоял выбор — и именно от него зависело, что произойдёт дальше.',
+    hint: '🤔 Посмотрите ещё раз на блок-схему справа: сколько вариантов было на каждом шаге?'
+  },
+  2: {
+    correct: 'a',
+    success: '✅ Верно! Помните сказки: «Налево пойдёшь — коня потеряешь, направо пойдёшь — жену найдёшь»? Это и есть развилка — как в нашей игре.',
+    hint: '🤔 Вспомните богатырей на камне у развилки дорог — как они принимали решения?'
+  },
+  3: {
+    correct: 'b',
+    success: '🎉 Великолепно! Вы сами догадались — этот способ называется ВЕТВЛЕНИЕ. Именно это мы сегодня и изучаем!',
+    hint: '🤔 Подумайте, как расходятся ветки у дерева — из одного ствола в разные стороны. Как это похоже на наш путь?'
+  }
+};
+
+let currentQ = 0;
+let path = [];
+let discoveryStep = 1;
+
+function startGame() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  showQuestion();
+  renderFlowchart();
+}
+
+function showQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('questionEmoji').textContent = q.emoji;
+  document.getElementById('questionText').textContent = q.text;
+  document.getElementById('progressText').textContent = `ШАГ ${currentQ + 1} ИЗ ${questions.length}`;
+  document.getElementById('progressFill').style.width = ((currentQ + 1) / questions.length * 100) + '%';
+
+  const opts = document.getElementById('optionsContainer');
+  opts.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-icon">${opt.icon}</span><span>${opt.text}</span>`;
+    btn.onclick = () => chooseOption(idx);
+    opts.appendChild(btn);
+  });
+}
+
+function chooseOption(idx) {
+  const q = questions[currentQ];
+  path.push({
+    condition: q.condition,
+    choice: q.options[idx].result,
+    chosenIdx: idx
+  });
+  renderFlowchart();
+  currentQ++;
+  if (currentQ < questions.length) {
+    setTimeout(showQuestion, 400);
+  } else {
+    setTimeout(showEnd, 600);
+  }
+}
+
+function renderFlowchart() {
+  const fc = document.getElementById('flowchartContent');
+  fc.innerHTML = '';
+
+  questions.forEach((q, i) => {
+    const div = document.createElement('div');
+
+    const condNode = document.createElement('div');
+    condNode.className = 'node';
+    condNode.innerHTML = `<b>❓ ${q.condition.toUpperCase()}</b>`;
+
+    if (i < currentQ) condNode.classList.add('completed');
+    else if (i === currentQ) condNode.classList.add('active');
+
+    div.appendChild(condNode);
+
+    if (i <= currentQ) {
+      const branch = document.createElement('div');
+      branch.className = 'branch';
+
+      q.options.forEach((opt, idx) => {
+        const leaf = document.createElement('div');
+        leaf.className = 'node';
+        leaf.innerHTML = `${opt.icon} ${opt.result}`;
+
+        if (i < currentQ) {
+          if (path[i] && path[i].chosenIdx === idx) leaf.classList.add('completed');
+          else leaf.classList.add('skipped');
+        } else if (i === currentQ) {
+          leaf.style.opacity = '0.7';
+        }
+        branch.appendChild(leaf);
+      });
+
+      div.appendChild(branch);
+    }
+
+    fc.appendChild(div);
+  });
+}
+
+function showEnd() {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+  const ep = document.getElementById('endPath');
+  ep.innerHTML = '<h3 style="margin-bottom:15px;color:#667eea;">📜 Ваш путь:</h3>';
+  path.forEach((p, i) => {
+    const item = document.createElement('div');
+    item.className = 'end-path-item';
+    item.innerHTML = `<b>Шаг ${i + 1}:</b> ${p.choice}`;
+    ep.appendChild(item);
+  });
+}
+
+function answerDiscovery(step, answer) {
+  const block = document.getElementById('discovery' + step);
+  const options = block.querySelectorAll('.discovery-option');
+  const feedback = document.getElementById('feedback' + step);
+  const correct = discoveryAnswers[step].correct;
+
+  options.forEach(opt => {
+    opt.onclick = null;
+    opt.style.cursor = 'default';
+  });
+
+  if (answer === correct) {
+    options.forEach((opt, idx) => {
+      const letter = String.fromCharCode(97 + idx);
+      if (letter === correct) opt.classList.add('correct');
+      else opt.classList.add('wrong');
+    });
+    feedback.className = 'feedback success show';
+    feedback.innerHTML = discoveryAnswers[step].success;
+
+    setTimeout(() => {
+      if (step < 3) {
+        document.getElementById('discovery' + (step + 1)).classList.remove('hidden');
+        document.getElementById('discovery' + (step + 1)).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        document.getElementById('finalReveal').classList.add('show');
+        document.getElementById('restartBtn').classList.remove('hidden');
+        document.getElementById('finalReveal').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 1800);
+  } else {
+    options.forEach((opt, idx) => {
+      const letter = String.fromCharCode(97 + idx);
+      if (letter === answer) opt.classList.add('wrong');
+    });
+    feedback.className = 'feedback hint show';
+    feedback.innerHTML = discoveryAnswers[step].hint;
+
+    setTimeout(() => {
+      options.forEach((opt, idx) => {
+        const letter = String.fromCharCode(97 + idx);
+        if (letter !== answer) {
+          opt.style.cursor = 'pointer';
+          opt.onclick = () => answerDiscovery(step, letter);
+        }
+      });
+    }, 1500);
+  }
+}
+
+function restart() {
+  currentQ = 0;
+  path = [];
+  discoveryStep = 1;
+
+  document.querySelectorAll('.discovery-option').forEach(opt => {
+    opt.classList.remove('correct', 'wrong');
+    opt.style.cursor = 'pointer';
+    opt.onclick = null;
+  });
+  document.querySelectorAll('.feedback').forEach(f => {
+    f.className = 'feedback';
+    f.innerHTML = '';
+  });
+
+  document.getElementById('discovery1').classList.remove('hidden');
+  document.getElementById('discovery2').classList.add('hidden');
+  document.getElementById('discovery3').classList.add('hidden');
+  document.getElementById('finalReveal').classList.remove('show');
+  document.getElementById('restartBtn').classList.add('hidden');
+
+  // Восстанавливаем onclick для первого вопроса
+  const d1Opts = document.getElementById('discovery1').querySelectorAll('.discovery-option');
+  d1Opts[0].onclick = () => answerDiscovery(1, 'a');
+  d1Opts[1].onclick = () => answerDiscovery(1, 'b');
+  d1Opts[2].onclick = () => answerDiscovery(1, 'c');
+
+  const d2Opts = document.getElementById('discovery2').querySelectorAll('.discovery-option');
+  d2Opts[0].onclick = () => answerDiscovery(2, 'a');
+  d2Opts[1].onclick = () => answerDiscovery(2, 'b');
+  d2Opts[2].onclick = () => answerDiscovery(2, 'c');
+
+  const d3Opts = document.getElementById('discovery3').querySelectorAll('.discovery-option');
+  d3Opts[0].onclick = () => answerDiscovery(3, 'a');
+  d3Opts[1].onclick = () => answerDiscovery(3, 'b');
+  d3Opts[2].onclick = () => answerDiscovery(3, 'c');
+
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
